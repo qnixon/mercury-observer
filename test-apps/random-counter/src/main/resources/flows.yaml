@@ -1,0 +1,3 @@
+location: 'classpath:/flows/'
+flows:
+  - 'counter-flow.yml'

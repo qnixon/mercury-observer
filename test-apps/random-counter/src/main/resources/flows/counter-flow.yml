@@ -1,0 +1,29 @@
+flow:
+  id: 'counter-flow'
+  description: 'Count to a random number, randomly failing some steps, emitting telemetry per step'
+  ttl: 60s
+  exception: 'v1.counter.exception'
+
+first.task: 'v1.counter.run'
+
+tasks:
+
+  - name: 'v1.counter.run'
+    input:
+      - 'input.body -> options'
+    process: 'v1.counter.run'
+    description: 'Run the counter and emit per-step telemetry'
+    output:
+      - 'result -> output.body'
+      - 'text(application/json) -> output.header.content-type'
+    execution: end
+
+  - input:
+      - 'error.status -> status'
+      - 'error.message -> message'
+    process: 'v1.counter.exception'
+    description: 'Exception handler'
+    output:
+      - 'result.status -> output.status'
+      - 'result -> output.body'
+    execution: end

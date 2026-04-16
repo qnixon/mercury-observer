@@ -1,0 +1,41 @@
+# Maven build output
+target/
+*.jar
+*.class
+
+# Observer runtime files — these are generated locally, not committed
+observer.properties
+data/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# VS Code
+.vscode/
+
+# Maven wrapper (optional — remove if you add mvnw)
+.mvn/
+
+# Logs
+*.log
+nohup.out
+
+# GCP credentials (never commit these)
+*.json
+service-account*.json
+application_default_credentials.json

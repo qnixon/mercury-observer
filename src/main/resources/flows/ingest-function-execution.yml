@@ -1,0 +1,29 @@
+flow:
+  id: 'ingest-function-execution'
+  description: 'Receive and store a function execution telemetry event'
+  ttl: 10s
+  exception: 'v1.observer.exception.handler'
+
+first.task: 'v1.ingest.function'
+
+tasks:
+
+  - name: 'v1.ingest.function'
+    input:
+      - 'input.body -> event'
+    process: 'v1.write.function.execution'
+    description: 'Write function execution event to BigQuery'
+    output:
+      - 'result -> output.body'
+      - 'text(application/json) -> output.header.content-type'
+    execution: end
+
+  - input:
+      - 'error.status -> status'
+      - 'error.message -> message'
+    process: 'v1.observer.exception.handler'
+    description: 'Exception handler'
+    output:
+      - 'result.status -> output.status'
+      - 'result -> output.body'
+    execution: end

@@ -1,0 +1,5 @@
+location: 'classpath:/flows/'
+flows:
+  - 'ingest-function-execution.yml'
+  - 'ingest-flow-run.yml'
+  - 'serve-dashboard.yml'

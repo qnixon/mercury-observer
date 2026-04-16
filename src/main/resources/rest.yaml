@@ -1,0 +1,74 @@
+rest:
+  # ── Telemetry ingestion endpoints ────────────────────────────────────────
+  # Receive a function execution event from any monitored app
+  - service: "http.flow.adapter"
+    methods: ['POST']
+    url: "/api/telemetry/function"
+    flow: 'ingest-function-execution'
+    timeout: 10s
+    tracing: false
+
+  # Receive a flow run completion event from any monitored app
+  - service: "http.flow.adapter"
+    methods: ['POST']
+    url: "/api/telemetry/flow"
+    flow: 'ingest-flow-run'
+    timeout: 10s
+    tracing: false
+
+  # ── Dashboard API endpoints ───────────────────────────────────────────────
+  # Recent flow runs across all apps
+  - service: "v1.dashboard.flow.runs"
+    methods: ['GET']
+    url: "/api/dashboard/runs"
+    timeout: 35s
+
+  # Recent function executions for a specific run
+  - service: "v1.dashboard.function.executions"
+    methods: ['GET']
+    url: "/api/dashboard/executions"
+    timeout: 35s
+
+  # Summary stats per app
+  - service: "v1.dashboard.stats"
+    methods: ['GET']
+    url: "/api/dashboard/stats"
+    timeout: 35s
+
+  # Recent errors across all apps
+  - service: "v1.dashboard.errors"
+    methods: ['GET']
+    url: "/api/dashboard/errors"
+    timeout: 35s
+
+  # ── Dashboard UI ─────────────────────────────────────────────────────────
+  - service: "http.flow.adapter"
+    methods: ['GET']
+    url: "/dashboard"
+    flow: 'serve-dashboard'
+    timeout: 5s
+
+  # ── CSV download endpoints ───────────────────────────────────────────────
+  # Download the function executions CSV
+  - service: "v1.csv.download.functions"
+    methods: ['GET']
+    url: "/api/csv/function-executions"
+    timeout: 10s
+
+  # Download the flow runs CSV
+  - service: "v1.csv.download.flows"
+    methods: ['GET']
+    url: "/api/csv/flow-runs"
+    timeout: 10s
+
+  # CSV file status (size, row count, last modified)
+  - service: "v1.csv.status"
+    methods: ['GET']
+    url: "/api/csv/status"
+    timeout: 5s
+
+  # ── Health check ─────────────────────────────────────────────────────────
+  - service: "v1.health.check"
+    methods: ['GET']
+    url: "/api/health"
+    timeout: 5s

@@ -1,0 +1,30 @@
+flow:
+  id: 'echo-flow'
+  description: 'Echo the request body back to the caller with telemetry'
+  ttl: 10s
+  exception: 'v1.echo.exception'
+
+first.task: 'v1.echo'
+
+tasks:
+
+  - name: 'v1.echo'
+    input:
+      - 'input.body -> body'
+      - 'input.header.x-run-id -> run_id'
+    process: 'v1.echo'
+    description: 'Echo the request body and emit telemetry'
+    output:
+      - 'result -> output.body'
+      - 'text(application/json) -> output.header.content-type'
+    execution: end
+
+  - input:
+      - 'error.status -> status'
+      - 'error.message -> message'
+    process: 'v1.echo.exception'
+    description: 'Exception handler'
+    output:
+      - 'result.status -> output.status'
+      - 'result -> output.body'
+    execution: end

@@ -1,0 +1,29 @@
+flow:
+  id: 'ingest-flow-run'
+  description: 'Receive and store a flow run completion telemetry event'
+  ttl: 10s
+  exception: 'v1.observer.exception.handler'
+
+first.task: 'v1.ingest.flow'
+
+tasks:
+
+  - name: 'v1.ingest.flow'
+    input:
+      - 'input.body -> event'
+    process: 'v1.write.flow.run'
+    description: 'Write flow run event to BigQuery'
+    output:
+      - 'result -> output.body'
+      - 'text(application/json) -> output.header.content-type'
+    execution: end
+
+  - input:
+      - 'error.status -> status'
+      - 'error.message -> message'
+    process: 'v1.observer.exception.handler'
+    description: 'Exception handler'
+    output:
+      - 'result.status -> output.status'
+      - 'result -> output.body'
+    execution: end

@@ -1,0 +1,11 @@
+rest:
+  - service: "http.flow.adapter"
+    methods: ['POST']
+    url: "/api/count"
+    flow: 'counter-flow'
+    timeout: 60s
+
+  - service: "v1.counter.health"
+    methods: ['GET']
+    url: "/api/health"
+    timeout: 5s

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercury Observer — Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:           #ffffff;
+  --bg2:          #f5f4f0;
+  --bg3:          #eeede9;
+  --text:         #1a1a18;
+  --text2:        #6b6b66;
+  --text3:        #9a9994;
+  --border:       rgba(0,0,0,.10);
+  --border2:      rgba(0,0,0,.18);
+  --radius:       8px;
+  --radius-lg:    12px;
+  --font:         system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:         'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  --blue:         #378ADD;
+  --blue-bg:      #e6f1fb;
+  --blue-text:    #0c447c;
+  --green:        #1D9E75;
+  --green-bg:     #e1f5ee;
+  --green-text:   #085041;
+  --amber-bg:     #faeeda;
+  --amber-text:   #633806;
+  --red-bg:       #fcebeb;
+  --red-text:     #791f1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:       #1e1e1c; --bg2: #272725; --bg3: #313130;
+    --text:     #e8e7e2; --text2: #9a9994; --text3: #6b6b66;
+    --border:   rgba(255,255,255,.08); --border2: rgba(255,255,255,.16);
+    --blue-bg:  #042c53; --blue-text:  #85b7eb;
+    --green-bg: #04342c; --green-text: #9fe1cb;
+    --amber-bg: #412402; --amber-text: #fac775;
+    --red-bg:   #501313; --red-text:   #f09595;
+  }
+}
+
+body { font-family: var(--font); font-size: 14px; color: var(--text); background: var(--bg3); min-height: 100vh; }
+
+.header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header-title { font-size: 16px; font-weight: 500; }
+.header-sub   { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.refresh-btn {
+  padding: 5px 12px; border-radius: var(--radius); border: 1px solid var(--border2);
+  background: var(--bg); cursor: pointer; font-size: 12px; color: var(--text);
+  font-family: var(--font);
+}
+.refresh-btn:hover { background: var(--bg2); }
+.last-refresh { font-size: 11px; color: var(--text3); }
+.auto-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 8px;
+  background: var(--green-bg); color: var(--green-text);
+}
+
+.main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+
+.section-title {
+  font-size: 11px; font-weight: 600; color: var(--text2);
+  text-transform: uppercase; letter-spacing: .05em;
+  margin-bottom: 10px; margin-top: 20px;
+}
+.section-title:first-child { margin-top: 0; }
+
+/* Stat cards */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.stat-card  { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+.stat-app   { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+.stat-row   { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 0; font-size: 12px; }
+.stat-label { color: var(--text2); }
+.stat-val   { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.ok   { color: var(--green-text); }
+.warn { color: var(--amber-text); }
+.bad  { color: var(--red-text); }
+.info { color: var(--blue-text); }
+
+/* Tables */
+.table-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 4px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.data-table th {
+  padding: 7px 12px; text-align: left; font-size: 10px; font-weight: 600;
+  color: var(--text2); text-transform: uppercase; letter-spacing: .04em;
+  border-bottom: 1px solid var(--border); background: var(--bg2);
+  position: sticky; top: 0; z-index: 1;
+}
+.data-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; word-break: break-word; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--bg2); }
+.mono { font-family: var(--mono); font-size: 11px; }
+.badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
+.badge-ok   { background: var(--green-bg); color: var(--green-text); }
+.badge-fail { background: var(--red-bg);   color: var(--red-text);   }
+.badge-warn { background: var(--amber-bg); color: var(--amber-text); }
+.badge-info { background: var(--blue-bg);  color: var(--blue-text);  }
+
+/* Two-col layout */
+.two-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.scroll-wrap { max-height: 320px; overflow-y: auto; }
+
+.empty { padding: 20px; text-align: center; color: var(--text3); font-size: 12px; font-style: italic; }
+.loading { padding: 16px; text-align: center; color: var(--text3); font-size: 12px; }
+
+/* Run detail drawer */
+.detail-row td { background: var(--bg2) !important; cursor: pointer; }
+.detail-row:hover td { background: var(--bg3) !important; }
+.drawer {
+  display: none; background: var(--bg2); border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.drawer.open { display: table-row; }
+.drawer td   { padding: 10px 14px !important; }
+.drawer-inner { max-height: 200px; overflow-y: auto; }
+.exec-row { display: flex; gap: 10px; padding: 3px 0; font-size: 11px; border-bottom: 1px solid var(--border); }
+.exec-row:last-child { border-bottom: none; }
+.exec-route  { font-family: var(--mono); flex: 1; color: var(--text); }
+.exec-time   { font-family: var(--mono); color: var(--text2); width: 70px; text-align: right; flex-shrink: 0; }
+.exec-status { width: 50px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">Mercury Observer</div>
+    <div class="header-sub">Live telemetry dashboard — all monitored applications</div>
+  </div>
+  <div class="header-right">
+    <span class="auto-badge">auto-refresh 30s</span>
+    <span class="last-refresh" id="last-refresh">—</span>
+    <button class="refresh-btn" onclick="loadAll()">Refresh now</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="section-title">CSV files — /opt/mercury-observer/data/</div>
+  <div id="csv-status-grid" class="stats-grid">
+    <div class="loading">Loading CSV status...</div>
+  </div>
+
+  <div class="section-title">Application summary</div>
+  <div class="stats-grid" id="stats-grid">
+    <div class="loading">Loading stats...</div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="section-title">Recent flow runs</div>
+      <div class="table-wrap">
+        <div class="scroll-wrap">
+          <table class="data-table" id="runs-table">
+            <thead>
+              <tr>
+                <th style="width:22%">App</th>
+                <th style="width:20%">Flow</th>
+                <th style="width:10%">Status</th>
+                <th style="width:14%">Duration</th>
+                <th style="width:16%">Tasks</th>
+                <th style="width:18%">Completed</th>
+              </tr>
+            </thead>
+            <tbody id="runs-body">
+              <tr><td colspan="6" class="loading">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Recent errors</div>
+      <div class="table-wrap">
+        <div class="scroll-wrap">
+          <table class="data-table" id="errors-table">
+            <thead>
+              <tr>
+                <th style="width:18%">App</th>
+                <th style="width:16%">Type</th>
+                <th style="width:46%">Message</th>
+                <th style="width:20%">When</th>
+              </tr>
+            </thead>
+            <tbody id="errors-body">
+              <tr><td colspan="4" class="loading">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Function execution detail — click a flow run row to expand</div>
+  <div class="table-wrap">
+    <div class="scroll-wrap" style="max-height:400px">
+      <table class="data-table" id="exec-table">
+        <thead>
+          <tr>
+            <th style="width:20%">App</th>
+            <th style="width:22%">Route</th>
+            <th style="width:14%">Flow run</th>
+            <th style="width:10%">Status</th>
+            <th style="width:12%">Exec time</th>
+            <th style="width:22%">Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="exec-body">
+          <tr><td colspan="6" class="loading">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '';
+
+function fmtDuration(ms) {
+  if (!ms) return '—';
+  const secs = Math.round(ms / 1000);
+  if (secs < 60) return secs + 's';
+  const m = Math.floor(secs / 60), s = secs % 60;
+  return m + 'm ' + s + 's';
+}
+
+function fmtTime(ts) {
+  if (!ts) return '—';
+  try {
+    const d = new Date(ts);
+    return d.toLocaleTimeString('en-GB', { hour12: false }) + ' ' +
+           d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  } catch { return ts; }
+}
+
+function fmtMs(ms) {
+  if (ms === null || ms === undefined) return '—';
+  return Math.round(ms) + 'ms';
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function fetchJson(url) {
+  const r = await fetch(API + url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+// ── CSV status ────────────────────────────────────────────────────────────
+async function loadCsvStatus() {
+  const grid = document.getElementById('csv-status-grid');
+  try {
+    const data = await fetchJson('/api/csv/status');
+    const files = [
+      { key: 'function_executions', label: 'Function executions',
+        url: '/api/csv/function-executions' },
+      { key: 'flow_runs',           label: 'Flow runs',
+        url: '/api/csv/flow-runs' },
+    ];
+    grid.innerHTML = files.map(f => {
+      const info = data[f.key] || {};
+      const exists = info.exists;
+      const rows   = info.row_count   != null ? info.row_count   : '—';
+      const size   = info.size_bytes  != null ? fmtBytes(info.size_bytes) : '—';
+      const mod    = info.last_modified ? fmtTime(info.last_modified) : '—';
+      const dlLink = exists
+        ? `<a href="${f.url}" style="font-size:11px;color:var(--blue-text);text-decoration:none">Download ↓</a>`
+        : `<span style="font-size:11px;color:var(--text3)">no data yet</span>`;
+      return `<div class="stat-card">
+        <div class="stat-app">${f.label}</div>
+        <div class="stat-row"><span class="stat-label">Rows</span>         <span class="stat-val info">${rows}</span></div>
+        <div class="stat-row"><span class="stat-label">File size</span>    <span class="stat-val">${size}</span></div>
+        <div class="stat-row"><span class="stat-label">Last written</span> <span class="stat-val">${mod}</span></div>
+        <div class="stat-row"><span class="stat-label">Export</span>       <span class="stat-val">${dlLink}</span></div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="loading">Could not load CSV status: ${esc(err.message)}</div>`;
+  }
+}
+
+function fmtBytes(bytes) {
+  if (!bytes) return '0 B';
+  if (bytes < 1024)       return bytes + ' B';
+  if (bytes < 1024*1024)  return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const grid = document.getElementById('stats-grid');
+  try {
+    const data = await fetchJson('/api/dashboard/stats');
+    const runStats  = data.flow_run_stats      || [];
+    const execStats = data.function_exec_stats || [];
+
+    const execMap = {};
+    execStats.forEach(e => { execMap[e.app_name] = e; });
+
+    if (!runStats.length) {
+      grid.innerHTML = '<div class="loading">No data yet — start a monitored app and trigger a run.</div>';
+      return;
+    }
+
+    grid.innerHTML = runStats.map(r => {
+      const e   = execMap[r.app_name] || {};
+      const pct = r.success_rate_pct;
+      const cls = pct >= 95 ? 'ok' : pct >= 80 ? 'warn' : 'bad';
+      return `<div class="stat-card">
+        <div class="stat-app">${esc(r.app_name)}</div>
+        <div class="stat-row"><span class="stat-label">Total runs</span>      <span class="stat-val info">${r.total_runs}</span></div>
+        <div class="stat-row"><span class="stat-label">Success rate</span>    <span class="stat-val ${cls}">${pct}%</span></div>
+        <div class="stat-row"><span class="stat-label">Avg duration</span>    <span class="stat-val">${r.avg_duration_secs}s</span></div>
+        <div class="stat-row"><span class="stat-label">Last run</span>        <span class="stat-val">${fmtTime(r.last_run_at)}</span></div>
+        <div class="stat-row"><span class="stat-label">Fn executions</span>   <span class="stat-val info">${e.total_executions || 0}</span></div>
+        <div class="stat-row"><span class="stat-label">Avg fn time</span>     <span class="stat-val">${fmtMs(e.avg_exec_time_ms)}</span></div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="loading">Failed to load stats: ${esc(err.message)}</div>`;
+  }
+}
+
+// ── Flow runs ─────────────────────────────────────────────────────────────
+async function loadRuns() {
+  const body = document.getElementById('runs-body');
+  try {
+    const data = await fetchJson('/api/dashboard/runs?limit=30');
+    const runs = data.runs || [];
+    if (!runs.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">No flow runs recorded yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = runs.map((r, i) => {
+      const badge = r.success
+        ? '<span class="badge badge-ok">ok</span>'
+        : '<span class="badge badge-fail">failed</span>';
+      const tasks = `${r.tasks_succeeded}/${r.tasks_total}`;
+      return `<tr class="detail-row" onclick="toggleExecDrawer(this, '${esc(r.run_id)}', ${i})">
+        <td>${esc(r.app_name)}</td>
+        <td class="mono">${esc(r.flow_id)}</td>
+        <td>${badge}</td>
+        <td class="mono">${fmtDuration(r.duration_ms)}</td>
+        <td class="mono">${tasks}</td>
+        <td class="mono" style="font-size:10px">${fmtTime(r.completed_at)}</td>
+      </tr>
+      <tr id="drawer-${i}" class="drawer"><td colspan="6">
+        <div class="drawer-inner" id="drawer-content-${i}">
+          <div class="loading">Loading executions...</div>
+        </div>
+      </td></tr>`;
+    }).join('');
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="6" class="loading">Error: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+async function toggleExecDrawer(row, runId, idx) {
+  const drawer  = document.getElementById('drawer-' + idx);
+  const content = document.getElementById('drawer-content-' + idx);
+  if (drawer.classList.contains('open')) {
+    drawer.classList.remove('open');
+    return;
+  }
+  drawer.classList.add('open');
+  try {
+    const data = await fetchJson('/api/dashboard/executions?run_id=' + encodeURIComponent(runId));
+    const execs = data.executions || [];
+    if (!execs.length) {
+      content.innerHTML = '<div class="empty">No function executions recorded for this run.</div>';
+      return;
+    }
+    content.innerHTML = execs.map(e => {
+      const badge = e.success
+        ? '<span class="badge badge-ok">ok</span>'
+        : '<span class="badge badge-fail">fail</span>';
+      return `<div class="exec-row">
+        <span class="exec-route">${esc(e.route)}</span>
+        <span class="exec-time">${fmtMs(e.exec_time_ms)}</span>
+        <span class="exec-status">${badge}</span>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    content.innerHTML = `<div class="empty">Error loading executions: ${esc(err.message)}</div>`;
+  }
+}
+
+// ── Errors ────────────────────────────────────────────────────────────────
+async function loadErrors() {
+  const body = document.getElementById('errors-body');
+  try {
+    const data  = await fetchJson('/api/dashboard/errors?limit=20');
+    const runs  = data.failed_runs       || [];
+    const execs = data.failed_executions || [];
+    const all   = [...runs, ...execs]
+      .sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at))
+      .slice(0, 20);
+    if (!all.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty">No errors recorded.</td></tr>';
+      return;
+    }
+    body.innerHTML = all.map(e => {
+      const typeBadge = e.error_type === 'flow_run'
+        ? '<span class="badge badge-warn">flow</span>'
+        : '<span class="badge badge-info">function</span>';
+      return `<tr>
+        <td>${esc(e.app_name)}</td>
+        <td>${typeBadge}</td>
+        <td style="font-size:11px;color:var(--red-text)">${esc(e.message)}</td>
+        <td class="mono" style="font-size:10px">${fmtTime(e.occurred_at)}</td>
+      </tr>`;
+    }).join('');
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="4" class="loading">Error: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+// ── Function executions ───────────────────────────────────────────────────
+async function loadExecs() {
+  const body = document.getElementById('exec-body');
+  try {
+    const data  = await fetchJson('/api/dashboard/executions?limit=50');
+    const execs = data.executions || [];
+    if (!execs.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">No function executions recorded yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = execs.map(e => {
+      const badge = e.success
+        ? '<span class="badge badge-ok">ok</span>'
+        : '<span class="badge badge-fail">fail</span>';
+      return `<tr>
+        <td>${esc(e.app_name)}</td>
+        <td class="mono">${esc(e.route)}</td>
+        <td class="mono" style="font-size:10px">${esc(e.run_id)}</td>
+        <td>${badge}</td>
+        <td class="mono">${fmtMs(e.exec_time_ms)}</td>
+        <td class="mono" style="font-size:10px">${fmtTime(e.timestamp)}</td>
+      </tr>`;
+    }).join('');
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="6" class="loading">Error: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+// ── Main load ─────────────────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('last-refresh').textContent =
+    'Refreshing...';
+  await Promise.all([loadCsvStatus(), loadStats(), loadRuns(), loadErrors(), loadExecs()]);
+  document.getElementById('last-refresh').textContent =
+    'Last refresh: ' + new Date().toLocaleTimeString('en-GB', { hour12: false });
+}
+
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+flow:
+  id: 'poller-flow'
+  description: 'Poll health endpoints of all known services and emit telemetry per poll'
+  ttl: 30s
+  exception: 'v1.poller.exception'
+
+first.task: 'v1.poller.run'
+
+tasks:
+
+  - name: 'v1.poller.run'
+    input:
+      - 'int(0) -> trigger'
+    process: 'v1.poller.run'
+    description: 'Poll all configured health endpoints and emit telemetry'
+    output:
+      - 'result -> output.body'
+      - 'text(application/json) -> output.header.content-type'
+    execution: end
+
+  - input:
+      - 'error.status -> status'
+      - 'error.message -> message'
+    process: 'v1.poller.exception'
+    description: 'Exception handler'
+    output:
+      - 'result.status -> output.status'
+      - 'result -> output.body'
+    execution: end

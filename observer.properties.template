@@ -1,0 +1,36 @@
+# ── Mercury Observer — Configuration ─────────────────────────────────────────
+#
+# Edit this file before starting the observer.
+# Place it in the same directory as mercury-observer-portable-1.0.0.jar
+# and it will be loaded automatically at startup.
+#
+# Start the observer:
+#   java -jar mercury-observer-portable-1.0.0.jar
+#
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Server ────────────────────────────────────────────────────────────────────
+# Port the observer HTTP server listens on.
+# Change this if 8086 conflicts with another service on your machine.
+observer.port=8086
+
+# ── Storage ───────────────────────────────────────────────────────────────────
+# Directory where CSV files are written.
+# Can be absolute (/home/user/observer-data) or relative (./data).
+# The directory will be created automatically if it does not exist.
+observer.data.dir=./data
+
+# ── Dashboard ─────────────────────────────────────────────────────────────────
+# Number of recent flow runs to show in the dashboard table.
+observer.dashboard.recent.runs=50
+
+# ── BigQuery (optional) ───────────────────────────────────────────────────────
+# Set to true to also write telemetry to Google BigQuery.
+# Requires GCP credentials (Application Default Credentials or a service
+# account JSON key file) and the tables to be created in advance.
+# Leave as false for local/desktop use — CSV storage works without any GCP setup.
+observer.bigquery.enabled=false
+observer.bigquery.project.id=
+observer.bigquery.dataset=prices
+observer.bigquery.table.function.executions=function_executions
+observer.bigquery.table.flow.runs=flow_runs
